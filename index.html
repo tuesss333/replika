@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeForge - Türkçe Kod Editörü</title>
+    <link rel="stylesheet" href="[cdnjs.cloudflare.com](https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.min.css)">
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79b8ff;
+            --success: #3fb950;
+            --warning: #d29922;
+            --error: #f85149;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            height: 48px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .btn:hover {
+            background: var(--border);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-success {
+            background: var(--success);
+            border-color: var(--success);
+            color: #000;
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 48px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 48px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 8px;
+        }
+
+        .sidebar-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            transition: all 0.15s;
+        }
+
+        .sidebar-icon:hover, .sidebar-icon.active {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .sidebar-icon.active {
+            color: var(--accent);
+        }
+
+        /* File Explorer */
+        .file-explorer {
+            width: 260px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .explorer-header {
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .explorer-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .explorer-actions button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .explorer-actions button:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .file-tree {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.1s;
+        }
+
+        .file-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .file-item.active {
+            background: var(--bg-tertiary);
+            color: var(--accent);
+        }
+
+        .file-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .folder-item {
+            padding-left: 4px;
+        }
+
+        .folder-children {
+            padding-left: 16px;
+        }
+
+        /* Editor Area */
+        .editor-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .tab-close {
+            opacity: 0;
+            padding: 2px;
+            border-radius: 4px;
+        }
+
+        .tab:hover .tab-close {
+            opacity: 1;
+        }
+
+        .tab-close:hover {
+            background: var(--bg-tertiary);
+        }
+
+        /* Editor Container */
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #editor {
+            flex: 1;
+        }
+
+        /* Terminal / Output Panel */
+        .output-panel {
+            height: 200px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .output-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .output-tab {
+            padding: 8px 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .output-tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent);
+        }
+
+        .output-content {
+            flex: 1;
+            padding: 12px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            overflow-y: auto;
+        }
+
+        .terminal-line {
+            margin-bottom: 4px;
+        }
+
+        .terminal-line.success { color: var(--success); }
+        .terminal-line.error { color: var(--error); }
+        .terminal-line.warning { color: var(--warning); }
+
+        /* Preview Panel */
+        .preview-panel {
+            width: 45%;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            gap: 8px;
+        }
+
+        .preview-url {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .preview-frame {
+            flex: 1;
+            background: #fff;
+            border: none;
+        }
+
+        /* AI Assistant Panel */
+        .ai-panel {
+            width: 320px;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            display: none;
+            flex-direction: column;
+        }
+
+        .ai-panel.active {
+            display: flex;
+        }
+
+        .ai-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ai-title {
+            font-weight: 600;
+        }
+
+        .ai-badge {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .ai-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .ai-message {
+            margin-bottom: 16px;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .ai-message.assistant {
+            background: var(--bg-tertiary);
+        }
+
+        .ai-message.user {
+            background: var(--accent);
+            color: #000;
+            margin-left: 20px;
+        }
+
+        .ai-input-area {
+            padding: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .ai-input {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            resize: none;
+        }
+
+        .ai-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 24px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        /* Resizer */
+        .resizer {
+            width: 4px;
+            cursor: col-resize;
+            background: transparent;
+        }
+
+        .resizer:hover {
+            background: var(--accent);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            width: 480px;
+            max-width: 90%;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .template-card {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .template-card:hover {
+            border-color: var(--accent);
+        }
+
+        .template-card.selected {
+            border-color: var(--accent);
+            background: rgba(88, 166, 255, 0.1);
+        }
+
+        .template-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .template-name {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: fixed;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 0;
+            min-width: 180px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-item {
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .context-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .context-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 6px 0;
+        }
+
+        .shortcut {
+            margin-left: auto;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Keyboard Shortcuts Modal */
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .shortcut-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+        }
+
+        .key {
+            background: var(--bg-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <span>CodeForge</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn" onclick="toggleShortcuts()">
+                <span>⌨️</span> Kısayollar
+            </button>
+            <button class="btn" onclick="shareProject()">
+                <span>🔗</span> Paylaş
+            </button>
+            <button class="btn btn-success" onclick="runCode()">
+                <span>▶️</span> Çalıştır
+            </button>
+            <button class="btn btn-primary" onclick="openNewProject()">
+                <span>➕</span> Yeni Proje
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-icon active" title="Dosyalar" onclick="togglePanel('files')">📁</div>
+            <div class="sidebar-icon" title="Ara" onclick="togglePanel('search')">🔍</div>
+            <div class="sidebar-icon" title="Git" onclick="togglePanel('git')">🔀</div>
+            <div class="sidebar-icon" title="Paketler" onclick="togglePanel('packages')">📦</div>
+            <div class="sidebar-icon" title="Veritabanı" onclick="togglePanel('database')">🗄️</div>
+            <div class="sidebar-icon" title="Ayarlar" onclick="togglePanel('settings')">⚙️</div>
+            <div style="flex:1"></div>
+            <div class="sidebar-icon" title="Yapay Zeka" onclick="toggleAI()">🤖</div>
+        </aside>
+
+        <!-- File Explorer -->
+        <aside class="file-explorer" id="fileExplorer">
+            <div class="explorer-header">
+                <span>PROJE DOSYALARI</span>
+                <div class="explorer-actions">
+                    <button title="Yeni Dosya" onclick="createFile()">📄</button>
+                    <button title="Yeni Klasör" onclick="createFolder()">📁</button>
+                    <button title="Yenile">🔄</button>
+                </div>
+            </div>
+            <div class="file-tree" id="fileTree">
+                <div class="file-item folder-item" onclick="toggleFolder(this)">
+                    <span>📂</span> src
+                </div>
+                <div class="folder-children">
+                    <div class="file-item active" data-file="index.html">
+                        <span class="file-icon">🌐</span> index.html
+                    </div>
+                    <div class="file-item" data-file="style.css">
+                        <span class="file-icon">🎨</span> style.css
+                    </div>
+                    <div class="file-item" data-file="app.js">
+                        <span class="file-icon">⚡</span> app.js
+                    </div>
+                </div>
+                <div class="file-item" data-file="package.json">
+                    <span class="file-icon">📦</span> package.json
+                </div>
+                <div class="file-item" data-file="README.md">
+                    <span class="file-icon">📝</span> README.md
+                </div>
+            </div>
+        </aside>
+
+        <!-- Editor Area -->
+        <main class="editor-area">
+            <!-- Tabs -->
+            <div class="tabs">
+                <div class="tab active" data-file="index.html">
+                    <span>🌐</span> index.html
+                    <span class="tab-close" onclick="closeTab(event, 'index.html')">✕</span>
+                </div>
+                <div class="tab" data-file="style.css">
+                    <span>🎨</span> style.css
+                    <span class="tab-close" onclick="closeTab(event, 'style.css')">✕</span>
+                </div>
+                <div class="tab" data-file="app.js">
+                    <span>⚡</span> app.js
+                    <span class="tab-close" onclick="closeTab(event, 'app.js')">✕</span>
+                </div>
+            </div>
+
+            <!-- Editor Container -->
+            <div class="editor-container">
+                <div id="editor"></div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="output-panel">
+                <div class="output-tabs">
+                    <div class="output-tab active" onclick="switchOutput('terminal')">💻 Terminal</div>
+                    <div class="output-tab" onclick="switchOutput('console')">📋 Konsol</div>
+                    <div class="output-tab" onclick="switchOutput('problems')">⚠️ Sorunlar</div>
+                </div>
+                <div class="output-content" id="outputContent">
+                    <div class="terminal-line">$ codeforge dev</div>
+                    <div class="terminal-line success">✓ Sunucu başlatıldı: [localhost](http://localhost:3000)</div>
+                    <div class="terminal-line">📦 Paketler yükleniyor...</div>
+                    <div class="terminal-line success">✓ 12 paket yüklendi (2.3s)</div>
+                    <div class="terminal-line">👀 Dosya değişiklikleri izleniyor...</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Resizer -->
+        <div class="resizer" id="resizer"></div>
+
+        <!-- Preview Panel -->
+        <aside class="preview-panel" id="previewPanel">
+            <div class="preview-header">
+                <button class="btn" onclick="refreshPreview()">🔄</button>
+                <div class="preview-url">localhost:3000</div>
+                <button class="btn" onclick="openInNewTab()">↗️</button>
+            </div>
+            <iframe class="preview-frame" id="previewFrame" srcdoc=""></iframe>
+        </aside>
+
+        <!-- AI Assistant Panel -->
+        <aside class="ai-panel" id="aiPanel">
+            <div class="ai-header">
+                <span>🤖</span>
+                <span class="ai-title">Yapay Zeka Asistan</span>
+                <span class="ai-badge">GPT-4</span>
+            </div>
+            <div class="ai-messages" id="aiMessages">
+                <div class="ai-message assistant">
+                    Merhaba! Ben CodeForge yapay zeka asistanınızım. Size şunlarda yardımcı olabilirim:
+                    <br><br>
+                    • Kod yazma ve düzenleme<br>
+                    • Hata ayıklama<br>
+                    • Kod açıklama<br>
+                    • Optimizasyon önerileri
+                </div>
+            </div>
+            <div class="ai-input-area">
+                <textarea class="ai-input" placeholder="Bir şey sorun..." rows="3" id="aiInput"></textarea>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Status Bar -->
+    <footer class="status-bar">
+        <div class="status-left">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>Bağlandı</span>
+            </div>
+            <div class="status-item">📍 Satır 24, Sütun 18</div>
+        </div>
+        <div class="status-right">
+            <div class="status-item">HTML</div>
+            <div class="status-item">UTF-8</div>
+            <div class="status-item">2 boşluk</div>
+            <div class="status-item">Prettier</div>
+        </div>
+    </footer>
+
+    <!-- New Project Modal -->
+    <div class="modal-overlay" id="newProjectModal">
+        <div class="modal">
+            <h2 class="modal-title">🚀 Yeni Proje Oluştur</h2>
+            
+            <div class="form-group">
+                <label class="form-label">Proje Adı</label>
+                <input type="text" class="form-input" placeholder="ornek-projem" id="projectName">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Şablon Seç</label>
+                <div class="template-grid">
+                    <div class="template-card selected" data-template="html">
+                        <div class="template-icon">🌐</div>
+                        <div class="template-name">HTML/CSS/JS</div>
+                    </div>
+                    <div class="template-card" data-template="react">
+                        <div class="template-icon">⚛️</div>
+                        <div class="template-name">React</div>
+                    </div>
+                    <div class="template-card" data-template="vue">
+                        <div class="template-icon">💚</div>
+                        <div class="template-name">Vue.js</div>
+                    </div>
+                    <div class="template-card" data-template="node">
+                        <div class="template-icon">🟢</div>
+                        <div class="template-name">Node.js</div>
+                    </div>
+                    <div class="template-card" data-template="python">
+                        <div class="template-icon">🐍</div>
+                        <div class="template-name">Python</div>
+                    </div>
+                    <div class="template-card" data-template="next">
+                        <div class="template-icon">▲</div>
+                        <div class="template-name">Next.js</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Görünürlük</label>
+                <select class="form-select">
+                    <option>🌍 Herkese Açık</option>
+                    <option>🔒 Özel</option>
+                    <option>👥 Sadece Takım</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">İptal</button>
+                <button class="btn btn-primary" onclick="createProject()">Oluştur</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div class="context-menu" id="contextMenu">
+        <div class="context-item" onclick="createFile()">📄 Yeni Dosya <span class="shortcut">Ctrl+N</span></div>
+        <div class="context-item" onclick="createFolder()">📁 Yeni Klasör</div>
+        <div class="context-divider"></div>
+        <div class="context-item">✏️ Yeniden Adlandır <span class="shortcut">F2</span></div>
+        <div class="context-item">📋 Kopyala <span class="shortcut">Ctrl+C</span></div>
+        <div class="context-item">📥 Yapıştır <span class="shortcut">Ctrl+V</span></div>
+        <div class="context-divider"></div>
+        <div class="context-item" style="color: var(--error)">🗑️ Sil <span class="shortcut">Del</span></div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div class="modal-overlay" id="shortcutsModal">
+        <div class="modal" style="width: 600px">
+            <h2 class="modal-title">⌨️ Klavye Kısayolları</h2>
+            <div class="shortcuts-grid">
+                <div class="shortcut-item">
+                    <span>Çalıştır</span>
+                    <span class="key">Ctrl + Enter</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Kaydet</span>
+                    <span class="key">Ctrl + S</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Yeni Dosya</span>
+                    <span class="key">Ctrl + N</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Dosya Ara</span>
+                    <span class="key">Ctrl + P</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Terminal Aç</span>
+                    <span class="key">Ctrl + `</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Bul ve Değiştir</span>
+                    <span class="key">Ctrl + H</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Satırı Sil</span>
+                    <span class="key">Ctrl + Shift + K</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Çoklu İmleç</span>
+                    <span class="key">Alt + Click</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Kod Formatla</span>
+                    <span class="key">Shift + Alt + F</span>
+                </div>
+                <div class="shortcut-item">
+                    <span>Yorum Satırı</span>
+                    <span class="key">Ctrl + /</span>
+                </div>
+            </div>
+            <div class="modal-actions" style="margin-top: 20px">
+                <button class="btn" onclick="closeShortcuts()">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monaco Editor -->
+    <script src="[cdnjs.cloudflare.com](https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js)"></script>
+    <script>
+        // File contents
+        const files = {
+            'index.html': `<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merhaba Dünya</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 CodeForge'a Hoş Geldiniz!</h1>
+        <p>Türkçe geliştirme platformunuz hazır.</p>
+        <button id="btn">Tıkla</button>
+        <p id="output"></p>
+    </div>
+    <script src="app.js"><\/script>
+</body>
+</html>`,
+            'style.css': `* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.container {
+    background: white;
+    padding: 40px 60px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 16px;
+}
+
+p {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+button {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    padding: 12px 32px;
+    font-size: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+#output {
+    margin-top: 20px;
+    font-weight: bold;
+    color: #667eea;
+}`,
+            'app.js': `// Ana uygulama dosyası
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn');
+    const output = document.getElementById('output');
+    let sayac = 0;
+
+    btn.addEventListener('click', () => {
+        sayac++;
+        output.textContent = \`Butona \${sayac} kez tıkladınız! 🎉\`;
+        
+        // Animasyon efekti
+        output.style.transform = 'scale(1.1)';
+        setTimeout(() => {
+            output.style.transform = 'scale(1)';
+        }, 150);
+    });
+
+    console.log('✅ Uygulama başarıyla yüklendi!');
+});`,
+            'package.json': `{
+    "name": "codeforge-projesi",
+    "version": "1.0.0",
+    "description": "CodeForge ile oluşturulan proje",
+    "main": "app.js",
+    "scripts": {
+        "dev": "codeforge dev",
+        "build": "codeforge build",
+        "test": "codeforge test"
+    },
+    "keywords": ["codeforge", "türkçe"],
+    "author": "Sen",
+    "license": "MIT"
+}`,
+            'README.md': `# 🚀 CodeForge Projesi
+
+Bu proje CodeForge ile oluşturulmuştur.
+
+## Başlarken
+
+\`\`\`bash
+# Geliştirme sunucusunu başlat
+npm run dev
+
+# Projeyi derle
+npm run build
+\`\`\`
+
+## Özellikler
+
+- ⚡ Hızlı geliştirme ortamı
+- 🎨 Modern arayüz
+- 🤖 Yapay zeka desteği
+- 🔄 Anlık önizleme
+`
+        };
+
+        let currentFile = 'index.html';
+        let editor;
+
+        // Initialize Monaco Editor
+        require.config({ paths: { vs: '[cdnjs.cloudflare.com](https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs)' } });
+
+        require(['vs/editor/editor.main'], function () {
+            // Define custom dark theme
+            monaco.editor.defineTheme('codeforge-dark', {
+                base: 'vs-dark',
+                inherit: true,
+                rules: [
+                    { token: 'comment', foreground: '6a9955' },
+                    { token: 'keyword', foreground: 'c586c0' },
+                    { token: 'string', foreground: 'ce9178' },
+                ],
+                colors: {
+                    'editor.background': '#0d1117',
+                    'editor.foreground': '#e6edf3',
+                    'editorLineNumber.foreground': '#8b949e',
+                    'editorCursor.foreground': '#58a6ff',
+                    'editor.selectionBackground': '#264f78',
+                }
+            });
+
+            editor = monaco.editor.create(document.getElementById('editor'), {
+                value: files[currentFile],
+                language: 'html',
+                theme: 'codeforge-dark',
+                fontSize: 14,
+                fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                minimap: { enabled: true },
+                automaticLayout: true,
+                tabSize: 2,
+                wordWrap: 'on',
+                lineNumbers: 'on',
+                renderWhitespace: 'selection',
+                bracketPairColorization: { enabled: true },
+                scrollBeyondLastLine: false,
+                smoothScrolling: true,
+                cursorBlinking: 'smooth',
+                cursorSmoothCaretAnimation: 'on',
+            });
+
+            // Auto-save and preview update
+            editor.onDidChangeModelContent(() => {
+                files[currentFile] = editor.getValue();
+                updatePreview();
+            });
+
+            // Initial preview
+            updatePreview();
+
+            // Keyboard shortcuts
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runCode);
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+                addTerminalLine('✓ Dosya kaydedildi: ' + currentFile, 'success');
+            });
+        });
+
+        // Switch file
+        function switchFile(filename) {
+            currentFile = filename;
+            const language = getLanguage(filename);
+            
+            monaco.editor.setModelLanguage(editor.getModel(), language);
+            editor.setValue(files[filename] || '');
+
+            // Update active states
+            document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.file-item[data-file="${filename}"]`)?.classList.add('active');
+
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.tab[data-file="${filename}"]`)?.classList.add('active');
+
+            // Update status bar
+            document.querySelector('.status-right .status-item').textContent = language.toUpperCase();
+        }
+
+        function getLanguage(filename) {
+            const ext = filename.split('.').pop();
+            const languages = {
+                'html': 'html',
+                'css': 'css',
+                'js': 'javascript',
+                'json': 'json',
+                'md': 'markdown',
+                'py': 'python',
+                'ts': 'typescript',
+                'tsx': 'typescript',
+                'jsx': 'javascript'
+            };
+            return languages[ext] || 'plaintext';
+        }
+
+        // File tree click handlers
+        document.querySelectorAll('.file-item[data-file]').forEach(item => {
+            item.addEventListener('click', () => switchFile(item.dataset.file));
+        });
+
+        // Tab click handlers
+        document.querySelectorAll('.tab[data-file]').forEach(tab => {
+            tab.addEventListener('click', () => switchFile(tab.dataset.file));
+        });
+
+        // Update preview
+        function updatePreview() {
+            const html = files['index.html'] || '';
+            const css = files['style.css'] || '';
+            const js = files['app.js'] || '';
+
+            const previewContent = html
+                .replace('</head>', `<style>${css}</style></head>`)
+                .replace('src="app.js"', '')
+                .replace('</body>', `<script>${js}<\/script></body>`);
+
+            document.getElementById('previewFrame').srcdoc = previewContent;
+        }
+
+        // Run code
+        function runCode() {
+            addTerminalLine('$ codeforge build', '');
+            setTimeout(() => addTerminalLine('📦 Derleniyor...', ''), 200);
+            setTimeout(() => addTerminalLine('✓ Derleme tamamlandı (0.8s)', 'success'), 800);
+            setTimeout(() => {
+                addTerminalLine('🚀 Önizleme güncellendi', 'success');
+                updatePreview();
+            }, 1000);
+        }
+
+        function addTerminalLine(text, type) {
+            const output = document.getElementById('outputContent');
+            const line = document.createElement('div');
+            line.className = 'terminal-line ' + type;
+            line.textContent = text;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        // Panel toggles
+        function toggleAI() {
+            document.getElementById('aiPanel').classList.toggle('active');
+        }
+
+        function togglePanel(panel) {
+            document.querySelectorAll('.sidebar-icon').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // Modals
+        function openNewProject() {
+            document.getElementById('newProjectModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('newProjectModal').classList.remove('active');
+        }
+
+        function toggleShortcuts() {
+            document.getElementById('shortcutsModal').classList.add('active');
+        }
+
+        function closeShortcuts() {
+            document.getElementById('shortcutsModal').classList.remove('active');
+        }
+
+        // Template selection
+        document.querySelectorAll('.template-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+            });
+        });
+
+        // Create project
+        function createProject() {
+            const name = document.getElementById('projectName').value || 'yeni-proje';
+            addTerminalLine(`📁 Yeni proje oluşturuluyor: ${name}`, '');
+            setTimeout(() => addTerminalLine('✓ Proje başarıyla oluşturuldu!', 'success'), 500);
+            closeModal();
+        }
+
+        // Context menu
+        document.getElementById('fileTree').addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const menu = document.getElementById('contextMenu');
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+            menu.classList.add('active');
+        });
+
+        document.addEventListener('click', () => {
+            document.getElementById('contextMenu').classList.remove('active');
+        });
+
+        // Create new file
+        function createFile() {
+            const filename = prompt('Dosya adı:', 'yeni-dosya.js');
+            if (filename) {
+                files[filename] = '';
+                addTerminalLine(`📄 Yeni dosya oluşturuldu: ${filename}`, 'success');
+            }
+        }
+
+        function createFolder() {
+            const foldername = prompt('Klasör adı:', 'yeni-klasor');
+            if (foldername) {
+                addTerminalLine(`📁 Yeni klasör oluşturuldu: ${foldername}`, 'success');
+            }
+        }
+
+        // Share project
+        function shareProject() {
+            const url = 'codeforge.dev/p/' + Math.random().toString(36).substr(2, 9);
+            navigator.clipboard.writeText(url);
+            addTerminalLine(`🔗 Paylaşım linki kopyalandı: ${url}`, 'success');
+        }
+
+        // Refresh preview
+        function refreshPreview() {
+            updatePreview();
+            addTerminalLine('🔄 Önizleme yenilendi', 'success');
+        }
+
+        // Close modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeShortcuts();
+            }
+        });
+
+        // Resizer functionality
+        const resizer = document.getElementById('resizer');
+        const previewPanel = document.getElementById('previewPanel');
+        let isResizing = false;
+
+        resizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            document.body.style.cursor = 'col-resize';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            const containerWidth = document.querySelector('.main-container').offsetWidth;
+            const newWidth = containerWidth - e.clientX;
+            previewPanel.style.width = Math.max(200, Math.min(newWidth, 800)) + 'px';
+        });
+
+        document.addEventListener('mouseup', () => {
+            isResizing = false;
+            document.body.style.cursor = '';
+        });
+
+        // AI input handler
+        document.getElementById('aiInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const input = e.target.value.trim();
+                if (input) {
+                    const messages = document.getElementById('aiMessages');
+                    messages.innerHTML += `<div class="ai-message user">${input}</div>`;
+                    e.target.value = '';
+                    
+                    setTimeout(() => {
+                        messages.innerHTML += `<div class="ai-message assistant">Kodunuzu analiz ediyorum... Bu özellik yakında aktif olacak! 🚀</div>`;
+                        messages.scrollTop = messages.scrollHeight;
+                    }, 500);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
